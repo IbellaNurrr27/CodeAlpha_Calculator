@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AEROFORGE VII — Desk Calculator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+  :root{
+    --casing: #2B2724;
+    --casing-light: #3D3733;
+    --casing-dark: #1D1A17;
+    --rivet: #4A4139;
+    --lcd-bg: #DCD3B8;
+    --lcd-bg-dark: #CFC5A6;
+    --lcd-digit: #2B2E27;
+    --copper: #C97C4B;
+    --copper-light: #E0946A;
+    --copper-dark: #A6603A;
+    --ivory: #EDE7DD;
+    --ivory-dark: #D9D1C2;
+    --taupe: #66605A;
+    --taupe-light: #78716A;
+    --ink: #2B2724;
+    --led: #C9603F;
+    --glow-ivory: rgba(237,231,221,0.65);
+    --glow-copper: rgba(224,148,106,0.85);
+    --glow-taupe: rgba(150,142,132,0.6);
+  }
+
+  *{ box-sizing: border-box; }
+  html, body{ height: 100%; margin: 0; }
+
+  body{
+    background:
+      radial-gradient(ellipse at 30% 0%, #4a423a 0%, transparent 55%),
+      radial-gradient(ellipse at 80% 100%, #3a332c 0%, transparent 50%),
+      #211e1b;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 16px;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+
+  .calc{
+    width: 100%;
+    max-width: 340px;
+    background: linear-gradient(155deg, var(--casing-light) 0%, var(--casing) 40%, var(--casing-dark) 100%);
+    border-radius: 22px;
+    padding: 22px 18px 26px;
+    position: relative;
+    box-shadow:
+      0 30px 60px -20px rgba(0,0,0,0.6),
+      0 10px 25px -10px rgba(0,0,0,0.5),
+      inset 0 1px 0 rgba(255,255,255,0.06);
+  }
+
+  .calc::before{
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 22px;
+    background-image: repeating-linear-gradient(100deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 3px);
+    pointer-events: none;
+  }
+
+  .rivet{
+    position: absolute; width: 8px; height: 8px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #6b6058, var(--rivet) 55%, #221f1c 100%);
+    box-shadow: 0 1px 1px rgba(0,0,0,0.6), inset 0 0 1px rgba(255,255,255,0.2);
+  }
+  .rivet.tl{ top: 12px; left: 12px; } .rivet.tr{ top: 12px; right: 12px; }
+  .rivet.bl{ bottom: 12px; left: 12px; } .rivet.br{ bottom: 12px; right: 12px; }
+
+  .brand{ display: flex; align-items: center; justify-content: space-between; padding: 2px 6px 14px; position: relative; }
+  .brand-text{ font-size: 10.5px; font-weight: 600; letter-spacing: 0.18em; color: #9A8F80; text-transform: uppercase; }
+  .brand-sub{ font-size: 9px; letter-spacing: 0.14em; color: #5F574C; margin-top: 2px; }
+
+  .led{
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #5a2c1f; box-shadow: inset 0 0 1px rgba(0,0,0,0.6);
+    transition: background 0.15s ease, box-shadow 0.15s ease;
+  }
+  .led.on{ background: var(--led); box-shadow: 0 0 8px 3px rgba(201,96,63,0.85), 0 0 1px rgba(0,0,0,0.4); }
+
+  .screen-well{
+    background: linear-gradient(180deg, var(--casing-dark), var(--casing));
+    border-radius: 14px;
+    padding: 8px;
+    box-shadow: inset 0 3px 8px rgba(0,0,0,0.55), inset 0 -1px 0 rgba(255,255,255,0.04);
+    margin-bottom: 16px;
+    position: relative;
+  }
+
+  .screen-well::after{
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border-radius: 16px;
+    animation: breathe 4.5s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  @keyframes breathe{
+    0%, 100% { box-shadow: 0 0 10px 0px rgba(224,148,106,0.08); }
+    50% { box-shadow: 0 0 18px 3px rgba(224,148,106,0.18); }
+  }
+
+  .screen{
+    background: linear-gradient(180deg, var(--lcd-bg) 0%, var(--lcd-bg-dark) 100%);
+    border-radius: 8px;
+    padding: 18px 14px 14px;
+    min-height: 92px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-end;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.18);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .screen-sheen{
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 40%;
+    background: linear-gradient(180deg, rgba(255,255,255,0.22), transparent);
+    pointer-events: none;
+  }
+
+  .expr{
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    color: rgba(43,46,39,0.55);
+    letter-spacing: 1px;
+    min-height: 16px;
+    margin-bottom: 4px;
+    position: relative;
+    z-index: 1;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    direction: rtl;
+    text-align: left;
+  }
+
+  .result{
+    font-family: 'Share Tech Mono', monospace;
+    font-size: clamp(28px, 8.4vw, 34px);
+    color: var(--lcd-digit);
+    letter-spacing: 2px;
+    line-height: 1;
+    position: relative;
+    z-index: 1;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .result.pop{ animation: pop 0.32s cubic-bezier(0.34,1.56,0.64,1); }
+  @keyframes pop{
+    0%{ transform: scale(1); }
+    35%{ transform: scale(1.08); text-shadow: 0 0 10px rgba(43,46,39,0.25); }
+    100%{ transform: scale(1); text-shadow: none; }
+  }
+
+  .pad{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+    grid-template-areas:
+      "ac bs sqrt div"
+      "sq inv pct mul"
+      "n7 n8 n9 sub"
+      "n4 n5 n6 add"
+      "n1 n2 n3 eq"
+      "sign n0 dot eq";
+  }
+
+  button.key{
+    appearance: none; border: none; font-family: 'Space Grotesk', sans-serif;
+    font-size: 17px; font-weight: 600; padding: 15px 0; border-radius: 12px;
+    cursor: pointer; color: var(--ink);
+    background: linear-gradient(180deg, var(--ivory) 0%, var(--ivory-dark) 100%);
+    box-shadow: 0 3px 0 0 #B7AF9D, 0 6px 10px -4px rgba(0,0,0,0.45);
+    transition: transform 0.15s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.18s ease, filter 0.18s ease;
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  button.key .ripple{
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.55);
+    transform: scale(0);
+    opacity: 0.7;
+    pointer-events: none;
+    animation: rippleAnim 0.55s ease-out forwards;
+  }
+  @keyframes rippleAnim{
+    to{ transform: scale(3.2); opacity: 0; }
+  }
+
+  button.key:hover{
+    transform: translateY(-2px);
+    box-shadow: 0 5px 0 0 #B7AF9D, 0 10px 16px -6px rgba(0,0,0,0.5), 0 0 22px 2px var(--glow-ivory);
+  }
+  button.key:active, button.key.pressed{
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 0 #B7AF9D, 0 2px 4px -2px rgba(0,0,0,0.4);
+  }
+  button.key:focus-visible{ outline: 2px solid var(--copper-light); outline-offset: 2px; }
+
+  button.key.func{
+    background: linear-gradient(180deg, var(--taupe-light) 0%, var(--taupe) 100%);
+    color: #F2EEE6;
+    box-shadow: 0 3px 0 0 #4A453E, 0 6px 10px -4px rgba(0,0,0,0.45);
+  }
+  button.key.func:hover{
+    box-shadow: 0 5px 0 0 #4A453E, 0 10px 16px -6px rgba(0,0,0,0.5), 0 0 22px 2px var(--glow-taupe);
+  }
+  button.key.func:active, button.key.func.pressed{
+    box-shadow: 0 1px 0 0 #4A453E, 0 2px 4px -2px rgba(0,0,0,0.4);
+  }
+
+  button.key.op{
+    background: linear-gradient(180deg, var(--copper-light) 0%, var(--copper) 100%);
+    color: #2B1B10;
+    box-shadow: 0 3px 0 0 var(--copper-dark), 0 6px 10px -4px rgba(0,0,0,0.5);
+  }
+  button.key.op:hover{
+    box-shadow: 0 5px 0 0 var(--copper-dark), 0 10px 16px -6px rgba(0,0,0,0.55), 0 0 24px 4px var(--glow-copper);
+  }
+  button.key.op:active, button.key.op.pressed{
+    box-shadow: 0 1px 0 0 var(--copper-dark), 0 2px 4px -2px rgba(0,0,0,0.4);
+  }
+  button.key.op.active-op{
+    filter: brightness(1.15) saturate(1.15);
+    animation: opPulse 1.6s ease-in-out infinite;
+  }
+  @keyframes opPulse{
+    0%, 100%{ box-shadow: 0 3px 0 0 var(--copper-dark), 0 6px 10px -4px rgba(0,0,0,0.5), 0 0 10px 1px var(--glow-copper); }
+    50%{ box-shadow: 0 3px 0 0 var(--copper-dark), 0 6px 10px -4px rgba(0,0,0,0.5), 0 0 20px 5px var(--glow-copper); }
+  }
+
+  button.key.equals{
+    grid-area: eq;
+    background: linear-gradient(180deg, #D98356 0%, var(--copper-dark) 100%);
+    color: #2B1B10;
+    font-size: 22px;
+    box-shadow: 0 3px 0 0 #7C4327, 0 6px 10px -4px rgba(0,0,0,0.55);
+  }
+  button.key.equals:hover{
+    box-shadow: 0 5px 0 0 #7C4327, 0 10px 18px -6px rgba(0,0,0,0.6), 0 0 28px 5px var(--glow-copper);
+  }
+  button.key.equals:active, button.key.equals.pressed{
+    box-shadow: 0 1px 0 0 #7C4327, 0 2px 4px -2px rgba(0,0,0,0.4);
+  }
+
+  [data-action="clear"]{ grid-area: ac; }
+  [data-action="backspace"]{ grid-area: bs; }
+  [data-action="sqrt"]{ grid-area: sqrt; }
+  [data-op="÷"]{ grid-area: div; }
+  [data-action="square"]{ grid-area: sq; }
+  [data-action="reciprocal"]{ grid-area: inv; }
+  [data-action="percent"]{ grid-area: pct; }
+  [data-op="×"]{ grid-area: mul; }
+  [data-val="7"]{ grid-area: n7; } [data-val="8"]{ grid-area: n8; } [data-val="9"]{ grid-area: n9; }
+  [data-op="-"]{ grid-area: sub; }
+  [data-val="4"]{ grid-area: n4; } [data-val="5"]{ grid-area: n5; } [data-val="6"]{ grid-area: n6; }
+  [data-op="+"]{ grid-area: add; }
+  [data-val="1"]{ grid-area: n1; } [data-val="2"]{ grid-area: n2; } [data-val="3"]{ grid-area: n3; }
+  [data-action="sign"]{ grid-area: sign; }
+  [data-val="0"]{ grid-area: n0; }
+  [data-action="decimal"]{ grid-area: dot; }
+
+  .hint{ text-align: center; margin-top: 14px; font-size: 10px; letter-spacing: 0.08em; color: #5F574C; }
+
+  @media (max-width: 360px){
+    button.key{ font-size: 15px; padding: 13px 0; }
+    button.key.equals{ font-size: 19px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="calc" id="calc">
+  <div class="rivet tl"></div>
+  <div class="rivet tr"></div>
+  <div class="rivet bl"></div>
+  <div class="rivet br"></div>
+
+  <div class="brand">
+    <div>
+      <div class="brand-text">AeroForge VII</div>
+      <div class="brand-sub">arithmetic unit</div>
+    </div>
+    <div class="led" id="led"></div>
+  </div>
+
+  <div class="screen-well">
+    <div class="screen">
+      <div class="screen-sheen"></div>
+      <div class="expr" id="expr"></div>
+      <div class="result" id="result">0</div>
+    </div>
+  </div>
+
+  <div class="pad">
+    <button class="key func" data-action="clear">AC</button>
+    <button class="key func" data-action="backspace">⌫</button>
+    <button class="key func" data-action="sqrt">√</button>
+    <button class="key op" data-action="operator" data-op="÷">÷</button>
+
+    <button class="key func" data-action="square">x²</button>
+    <button class="key func" data-action="reciprocal">1/x</button>
+    <button class="key func" data-action="percent">%</button>
+    <button class="key op" data-action="operator" data-op="×">×</button>
+
+    <button class="key" data-action="digit" data-val="7">7</button>
+    <button class="key" data-action="digit" data-val="8">8</button>
+    <button class="key" data-action="digit" data-val="9">9</button>
+    <button class="key op" data-action="operator" data-op="-">−</button>
+
+    <button class="key" data-action="digit" data-val="4">4</button>
+    <button class="key" data-action="digit" data-val="5">5</button>
+    <button class="key" data-action="digit" data-val="6">6</button>
+    <button class="key op" data-action="operator" data-op="+">+</button>
+
+    <button class="key" data-action="digit" data-val="1">1</button>
+    <button class="key" data-action="digit" data-val="2">2</button>
+    <button class="key" data-action="digit" data-val="3">3</button>
+    <button class="key equals" data-action="equals">=</button>
+
+    <button class="key func" data-action="sign">±</button>
+    <button class="key" data-action="digit" data-val="0">0</button>
+    <button class="key" data-action="decimal">.</button>
+  </div>
+
+  <div class="hint">keyboard ready numbers · + − * / · enter · esc · r for √</div>
+</div>
+
+<script>
+(function(){
+  const resultEl = document.getElementById('result');
+  const exprEl = document.getElementById('expr');
+  const led = document.getElementById('led');
+
+  let current = "0";
+  let previous = null;
+  let operator = null;
+  let resetNext = false;
+  let justEvaluated = false;
+
+  const MAX_LEN = 12;
+
+  function formatNumber(numStr){
+    if (numStr === "Error") return numStr;
+    if (numStr.endsWith('.')) return numStr;
+    const num = parseFloat(numStr);
+    if (isNaN(num)) return "0";
+    let str = num.toString();
+    if (str.length > MAX_LEN){
+      if (Math.abs(num) >= 1e9 || (Math.abs(num) < 1e-6 && num !== 0)){
+        str = num.toExponential(4);
+      } else {
+        str = num.toPrecision(10).toString();
+        if (str.includes('.')) str = str.replace(/0+$/,'').replace(/\.$/,'');
+      }
+    }
+    return str;
+  }
+
+  function updateScreen(pop){
+    resultEl.textContent = current;
+    if (operator && previous !== null){
+      exprEl.textContent = formatNumber(previous) + ' ' + operator;
+    } else {
+      exprEl.textContent = '';
+    }
+    if (pop){
+      resultEl.classList.remove('pop');
+      void resultEl.offsetWidth;
+      resultEl.classList.add('pop');
+    }
+  }
+
+  function pulseLed(){
+    led.classList.add('on');
+    clearTimeout(pulseLed._t);
+    pulseLed._t = setTimeout(()=> led.classList.remove('on'), 160);
+  }
+
+  function inputDigit(d){
+    pulseLed();
+    if (justEvaluated){
+      current = "0"; previous = null; operator = null; justEvaluated = false;
+    }
+    if (resetNext || current === "0"){
+      current = d; resetNext = false;
+    } else {
+      if (current.replace('-','').replace('.','').length >= MAX_LEN) return;
+      current += d;
+    }
+    updateScreen();
+  }
+
+  function inputDecimal(){
+    pulseLed();
+    if (justEvaluated){ current = "0"; previous = null; operator = null; justEvaluated = false; }
+    if (resetNext){ current = "0."; resetNext = false; updateScreen(); return; }
+    if (!current.includes('.')) current += '.';
+    updateScreen();
+  }
+
+  function setOperator(op){
+    pulseLed();
+    justEvaluated = false;
+    if (operator && !resetNext){ compute(); }
+    previous = current;
+    operator = op;
+    resetNext = true;
+    updateScreen();
+    highlightOp(op);
+  }
+
+  function highlightOp(op){
+    document.querySelectorAll('.key.op').forEach(b => b.classList.remove('active-op'));
+    if (op){
+      const btn = [...document.querySelectorAll('.key.op')].find(b => b.dataset.op === op);
+      if (btn) btn.classList.add('active-op');
+    }
+  }
+
+  function compute(){
+    if (operator === null || previous === null) return;
+    const a = parseFloat(previous);
+    const b = parseFloat(current);
+    let res;
+    switch(operator){
+      case '+': res = a + b; break;
+      case '-': res = a - b; break;
+      case '×': res = a * b; break;
+      case '÷': res = b === 0 ? NaN : a / b; break;
+      default: return;
+    }
+    current = (isNaN(res) || !isFinite(res)) ? "Error" : formatNumber(res.toString());
+    previous = null; operator = null; resetNext = true; justEvaluated = true;
+    highlightOp(null);
+    updateScreen(true);
+  }
+
+  function clearAll(){
+    pulseLed();
+    current = "0"; previous = null; operator = null; resetNext = false; justEvaluated = false;
+    highlightOp(null);
+    updateScreen();
+  }
+
+  function backspace(){
+    pulseLed();
+    if (justEvaluated){ clearAll(); return; }
+    if (current === "Error" || current.length <= 1 || (current.length === 2 && current.startsWith('-'))){
+      current = "0";
+    } else {
+      current = current.slice(0, -1);
+    }
+    updateScreen();
+  }
+
+  function toggleSign(){
+    pulseLed();
+    if (current === "0" || current === "Error") return;
+    current = current.startsWith('-') ? current.slice(1) : '-' + current;
+    updateScreen();
+  }
+
+  function percent(){
+    pulseLed();
+    if (current === "Error") return;
+    current = formatNumber((parseFloat(current) / 100).toString());
+    resetNext = true;
+    updateScreen(true);
+  }
+
+  function sqrt(){
+    pulseLed();
+    if (current === "Error") return;
+    const num = parseFloat(current);
+    current = num < 0 ? "Error" : formatNumber(Math.sqrt(num).toString());
+    resetNext = true;
+    updateScreen(true);
+  }
+
+  function square(){
+    pulseLed();
+    if (current === "Error") return;
+    const num = parseFloat(current);
+    current = formatNumber((num * num).toString());
+    resetNext = true;
+    updateScreen(true);
+  }
+
+  function reciprocal(){
+    pulseLed();
+    if (current === "Error") return;
+    const num = parseFloat(current);
+    current = num === 0 ? "Error" : formatNumber((1 / num).toString());
+    resetNext = true;
+    updateScreen(true);
+  }
+
+  function spawnRipple(btn, x, y){
+    const ripple = document.createElement('span');
+    ripple.className = 'ripple';
+    const rect = btn.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height) * 1.2;
+    ripple.style.width = ripple.style.height = size + 'px';
+    ripple.style.left = (x !== undefined ? x - rect.left : rect.width/2) - size/2 + 'px';
+    ripple.style.top = (y !== undefined ? y - rect.top : rect.height/2) - size/2 + 'px';
+    btn.appendChild(ripple);
+    setTimeout(()=> ripple.remove(), 560);
+  }
+
+  document.querySelectorAll('.key').forEach(btn => {
+    btn.addEventListener('pointerdown', (e) => spawnRipple(btn, e.clientX, e.clientY));
+    btn.addEventListener('click', () => {
+      const action = btn.dataset.action;
+      if (action === 'digit') inputDigit(btn.dataset.val);
+      else if (action === 'decimal') inputDecimal();
+      else if (action === 'operator') setOperator(btn.dataset.op);
+      else if (action === 'equals') compute();
+      else if (action === 'clear') clearAll();
+      else if (action === 'backspace') backspace();
+      else if (action === 'sign') toggleSign();
+      else if (action === 'percent') percent();
+      else if (action === 'sqrt') sqrt();
+      else if (action === 'square') square();
+      else if (action === 'reciprocal') reciprocal();
+    });
+  });
+
+  function flashKey(btn){
+    if (!btn) return;
+    spawnRipple(btn);
+    btn.classList.add('pressed');
+    setTimeout(()=> btn.classList.remove('pressed'), 90);
+  }
+
+  window.addEventListener('keydown', (e) => {
+    const key = e.key;
+    let btn = null;
+    if (/^[0-9]$/.test(key)){
+      inputDigit(key);
+      btn = document.querySelector('[data-val="' + key + '"]');
+    } else if (key === '.'){
+      inputDecimal(); btn = document.querySelector('[data-action="decimal"]');
+    } else if (key === '+'){
+      setOperator('+'); btn = document.querySelector('[data-op="+"]');
+    } else if (key === '-'){
+      setOperator('-'); btn = document.querySelector('[data-op="-"]');
+    } else if (key === '*'){
+      setOperator('×'); btn = document.querySelector('[data-op="×"]');
+    } else if (key === '/'){
+      e.preventDefault(); setOperator('÷'); btn = document.querySelector('[data-op="÷"]');
+    } else if (key === 'Enter' || key === '='){
+      compute(); btn = document.querySelector('[data-action="equals"]');
+    } else if (key === 'Backspace'){
+      backspace(); btn = document.querySelector('[data-action="backspace"]');
+    } else if (key === 'Escape'){
+      clearAll(); btn = document.querySelector('[data-action="clear"]');
+    } else if (key === '%'){
+      percent(); btn = document.querySelector('[data-action="percent"]');
+    } else if (key === 'r' || key === 'R'){
+      sqrt(); btn = document.querySelector('[data-action="sqrt"]');
+    }
+    flashKey(btn);
+  });
+
+  updateScreen();
+})();
+</script>
+
+</body>
+</html>
